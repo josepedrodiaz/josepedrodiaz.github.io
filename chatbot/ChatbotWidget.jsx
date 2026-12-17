@@ -304,7 +304,9 @@ const ChatbotWidget = ({
         },
         body: JSON.stringify({
           message: message,
-          conversationHistory: conversationHistory.slice(-10)
+          conversationHistory: conversationHistory.slice(-10),
+          // fbp/fbc cookies + page URL so the server-side Lead matches this visitor
+          tracking: window.metaTracking?.context() ?? undefined
         })
       });
 
@@ -313,6 +315,12 @@ const ChatbotWidget = ({
       }
 
       const data = await response.json();
+
+      // The server saved a lead and sent it to Meta: fire the pixel's Lead
+      // with the same event_id so Meta deduplicates the pair.
+      if (data.lead?.eventId) {
+        window.metaTracking?.lead(data.lead.eventId);
+      }
 
       if (data.success && data.response) {
         const botMessage = {
